@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUREVANT</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #032b20;
+      color: white;
+      padding: 24px 18px;
+    }
+
+    header {
+      text-align: center;
+      padding: 25px 0;
+      color: #e9c878;
+    }
+
+    header h1 { letter-spacing: 5px; }
+    header p { color: #b8a16b; }
+
+    nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+
+    nav button {
+      padding: 20px 8px;
+      border: 0;
+      border-radius: 14px;
+      background: #8955df;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    main, .auth-box {
+      margin-top: 25px;
+      padding: 22px;
+      background: #064332;
+      border: 1px solid #c5a45c;
+      border-radius: 16px;
+    }
+
+    main { min-height: 180px; }
+    .gold { color: #e9c878; }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0;
+      border-radius: 9px;
+      border: 1px solid #c5a45c;
+      background: #032b20;
+      color: white;
+      font-size: 15px;
+    }
+
+    .auth-button {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0;
+      border: 0;
+      border-radius: 9px;
+      background: #8955df;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .logout-button { background: #a33b45; }
+
+    #authMessage {
+      color: #e9c878;
+      overflow-wrap: anywhere;
+    }
+
+    .muted { color: #b8c8bd; }
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>AUREVANT</h1>
+  <p>YOUR DIGITAL PLATFORM</p>
+</header>
+
+<section class="auth-box">
+  <h2 class="gold">ACCOUNT ACCESS</h2>
+
+  <div id="authForms">
+
+    <h3 class="gold">CREATE ACCOUNT</h3>
+
+    <input id="fullName" type="text" placeholder="Full Name">
+    <input id="username" type="text" placeholder="Username">
+    <input id="signupEmail" type="email" placeholder="Email Address">
+    <input id="signupPassword" type="password" placeholder="Password (minimum 6 characters)">
+
+    <button class="auth-button" onclick="signUp()">
+      REGISTER
+    </button>
+
+    <hr>
+
+    <h3 class="gold">LOGIN</h3>
+
+    <input id="loginEmail" type="email" placeholder="Email Address">
+    <input id="loginPassword" type="password" placeholder="Password">
+
+    <button class="auth-button" onclick="signIn()">
+      LOGIN
+    </button>
+
+  </div>
+
+  <div id="userArea" class="hidden">
+    <h3 class="gold">ACCOUNT ACTIVE</h3>
+    <p id="userEmail"></p>
+    <p id="userProfile" class="muted"></p>
+
+    <button class="auth-button logout-button" onclick="signOut()">
+      LOGOUT
+    </button>
+  </div>
+
+  <p id="authMessage"></p>
+</section>
+
+<nav>
+  <button onclick="showPage('HOME')">🏠 HOME</button>
+  <button onclick="showPage('DASHBOARD')">🗄️ DASHBOARD</button>
+  <button onclick="showPage('REFERRALS')">👥 REFERRALS</button>
+  <button onclick="showPage('WALLET')">💳 WALLET</button>
+  <button onclick="showPage('PROFILE')">👤 PROFILE</button>
+</nav>
+
+<main id="content">
+  <h2 class="gold">Welcome to AUREVANT!</h2>
+  <p>Your digital platform starts here.</p>
+</main>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  // SUPABASE CONNECTION
+  const SUPABASE_URL = "https://qorlkncnoafdhhatqcai.supabase.co";
+
+  const SUPABASE_KEY = "sb_publishable_r2JrTKvsQYxUSu2JJKtAjg_GdxKpn27";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  function message(text) {
+    document.getElementById("authMessage").textContent = text;
+  }
+
+  async function signUp() {
+    const fullName = document.getElementById("fullName").value.trim();
+    const username = document.getElementById("username").value.trim();
+    const email = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+
+    if (!fullName || !username || !email || !password) {
+      return message("Please complete all registration fields.");
+    }
+
+    if (password.length < 6) {
+      return message("Password must be at least 6 characters.");
+    }
+
+    message("Creating your AUREVANT account...");
+
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          username: username
+        }
+      }
+    });
+
+    if (error) return message(error.message);
+
+    if (data.session) {
+      message("Registration successful! Welcome to AUREVANT.");
+    } else {
+      message("Registration submitted! Please check your email to verify your account.");
+    }
+  }
+
+  async function signIn() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+      return message("Enter your email and password.");
+    }
+
+    message("Logging in...");
+
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) return message(error.message);
+
+    message("Login successful!");
+  }
+
+  async function signOut() {
+    const { error } = await db.auth.signOut();
+
+    if (error) return message(error.message);
+
+    message("You have logged out.");
+  }
+
+  async function updateUser(session) {
+    const forms = document.getElementById("authForms");
+    const area = document.getElementById("userArea");
+
+    if (!session) {
+      forms.classList.remove("hidden");
+      area.classList.add("hidden");
+      document.getElementById("userEmail").textContent = "";
+      document.getElementById("userProfile").textContent = "";
+      return;
+    }
+
+    forms.classList.add("hidden");
+    area.classList.remove("hidden");
+
+    document.getElementById("userEmail").textContent =
+      "Email: " + session.user.email;
+
+    const { data, error } = await db
+      .from("profiles")
+      .select("username, full_name, referral_code")
+      .eq("id", session.user.id)
+      .maybeSingle();
+
+    if (error) {
+      document.getElementById("userProfile").textContent =
+        "Profile loading error: " + error.message;
+      return;
+    }
+
+    if (data) {
+      document.getElementById("userProfile").textContent =
+        "Name: " + (data.full_name || "Not set") +
+        " | Username: " + (data.username || "Not set") +
+        " | Referral: " + (data.referral_code || "Not set");
+    }
+  }
+
+  db.auth.onAuthStateChange((event, session) => {
+    updateUser(session);
+  });
+
+  async function initializeAuth() {
+    const { data, error } = await db.auth.getSession();
+
+    if (error) {
+      message(error.message);
+      return;
+    }
+
+    await updateUser(data.session);
+  }
+
+  initializeAuth();
+
+  function showPage(page) {
+    const content = document.getElementById("content");
+
+    const descriptions = {
+      HOME: "Welcome to AUREVANT!",
+      DASHBOARD: "Your account dashboard.",
+      REFERRALS: "Your referral section.",
+      WALLET: "Your wallet section.",
+      PROFILE: "Your account profile."
+    };
+
+    content.innerHTML = `
+      <h2 class="gold">${page}</h2>
+      <p>${descriptions[page]}</p>
+    `;
+  }
+</script>
+
+</body>
+</html>
